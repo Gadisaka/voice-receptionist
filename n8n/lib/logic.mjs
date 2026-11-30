@@ -12,11 +12,11 @@ export function phoneTag(phone) {
 }
 
 export function eventOwnedBy(event, phone) {
-  const description = String(event?.description ?? "");
-  const tag = phoneTag(phone);
-  if (description.includes(tag)) return true;
+  // A hidden or missing caller number owns nothing. Matching on the text
+  // "PHONE: " alone would hand that caller every booking on the calendar.
   const wanted = digits(phone);
   if (!wanted) return false;
+  const description = String(event?.description ?? "");
   const match = description.match(/PHONE:\s*([+\d\s()-]+)/);
   return Boolean(match && digits(match[1]) === wanted);
 }
@@ -267,6 +267,9 @@ export function alternativeSpeech(slots) {
 }
 
 export function findSpeech(events, phone, now, timeZone = TZ) {
+  if (!digits(phone)) {
+    return "Your number is hidden, so I can't look up bookings on this call. I can have an agent call you back.";
+  }
   const upcoming = events
     .filter((event) => eventOwnedBy(event, phone))
     .map((event) => ({ event, interval: eventInterval(event, timeZone) }))

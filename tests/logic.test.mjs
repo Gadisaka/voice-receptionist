@@ -85,3 +85,25 @@ test("find booking names the reference and the empty case", () => {
   assert.match(findSpeech([event], "+14155550199", now), /Reference evt1/);
   assert.match(findSpeech([], "+14155550199", now), /don't see any upcoming/i);
 });
+
+test("a hidden caller number owns no bookings", () => {
+  const start = zonedDateTime("2026-10-24", "11:30");
+  const event = {
+    id: "evt1",
+    description: `${phoneTag("+14155550199")}\nAddress: 42 Maple Ave`,
+    start: { dateTime: start.toISOString() },
+    end: { dateTime: new Date(start.getTime() + 30 * 60000).toISOString() },
+  };
+  for (const hidden of ["", undefined, null, "anonymous"]) {
+    assert.equal(eventOwnedBy(event, hidden), false);
+    assert.equal(sameBooking([event], hidden, start), undefined);
+    assert.doesNotMatch(findSpeech([event], hidden, now), /evt1|Maple/);
+  }
+});
+
+test("a number that is only the start of another does not match", () => {
+  const event = { description: phoneTag("+14155550199") };
+  assert.equal(eventOwnedBy(event, "+1415555019"), false);
+  assert.equal(eventOwnedBy(event, "(415) 555-0199"), false);
+  assert.equal(eventOwnedBy(event, "+1 415 555 0199"), true);
+});

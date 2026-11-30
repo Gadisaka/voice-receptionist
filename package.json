@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test": "node --test tests/logic.test.mjs",
     "hubspot:properties": "tsx hubspot/scripts/create-properties.ts",
     "n8n:build": "tsx n8n/scripts/build-workflows.ts",
     "n8n:push": "tsx n8n/scripts/build-workflows.ts && tsx n8n/scripts/push-workflows.ts",
