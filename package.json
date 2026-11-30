@@ -7,7 +7,12 @@
     "hubspot:properties": "tsx hubspot/scripts/create-properties.ts",
     "n8n:build": "tsx n8n/scripts/build-workflows.ts",
     "n8n:push": "tsx n8n/scripts/build-workflows.ts && tsx n8n/scripts/push-workflows.ts",
-    "vapi:sync": "tsx vapi/scripts/create-tools.ts && tsx vapi/scripts/create-assistant.ts"
+    "vapi:sync": "tsx vapi/scripts/create-tools.ts && tsx vapi/scripts/create-assistant.ts",
+    "server:move": "bash deploy/move-to-server.sh",
+    "server:editor": "bash deploy/server.sh editor",
+    "server:logs": "bash deploy/server.sh logs",
+    "server:update": "bash deploy/server.sh update",
+    "server:backup": "bash deploy/server.sh backup"
   },
   "devDependencies": {
     "dotenv": "^16.6.1",

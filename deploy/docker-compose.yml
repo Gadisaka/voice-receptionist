@@ -1,0 +1,52 @@
+# Production setup for a small Linux server.
+# Caddy gets an HTTPS certificate and publishes only the Vapi webhooks.
+# The n8n editor listens on the server itself; reach it with
+#   ssh -L 5678:localhost:5678 <user>@<server>
+# and open http://localhost:5678, exactly like on your laptop.
+name: voice-receptionist
+
+services:
+  n8n:
+    image: n8nio/n8n:${N8N_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5678:5678"
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY:?set N8N_ENCRYPTION_KEY in .env}
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE:-America/New_York}
+      TZ: ${GENERIC_TIMEZONE:-America/New_York}
+      N8N_WEBHOOK_URL: https://${N8N_DOMAIN:?set N8N_DOMAIN in .env}/
+      # The editor is only reached through the SSH tunnel, so Google sign-in
+      # callbacks keep using localhost, as they did on the laptop.
+      N8N_EDITOR_BASE_URL: http://localhost:5678
+      N8N_PROTOCOL: https
+      N8N_PROXY_HOPS: 1
+      N8N_SECURE_COOKIE: "false"
+      N8N_PORT: 5678
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: 336
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - n8n
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      N8N_DOMAIN: ${N8N_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  n8n_data:
+  caddy_data:
+  caddy_config:

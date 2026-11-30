@@ -1,4 +1,5 @@
 .env
+.env.before-server
 .secrets/
 node_modules/
 dist/

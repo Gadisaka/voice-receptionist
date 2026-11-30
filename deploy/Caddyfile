@@ -1,0 +1,25 @@
+{$N8N_DOMAIN} {
+	encode gzip
+
+	# Vapi tool calls and end-of-call reports, plus a health check.
+	@public path /webhook/* /healthz
+	handle @public {
+		reverse_proxy n8n:5678
+	}
+
+	# Everything else, including the n8n editor and its API, stays private.
+	handle {
+		respond "Not found" 404
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+}

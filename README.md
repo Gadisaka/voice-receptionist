@@ -9,6 +9,7 @@
   <a href="#architecture">Architecture</a> •
   <a href="#engineering-decisions">Decisions</a> •
   <a href="#setup">Setup</a> •
+  <a href="docs/deploy.md">Deploy</a> •
   <a href="#tests">Tests</a> •
   <a href="SECURITY.md">Security</a>
 </p>
@@ -23,7 +24,7 @@
 
 ## Try it
 
-Call **+1 (712) 409-2054**. The line is offline when the local Cloudflare tunnel is not running.
+Call **+1 (712) 409-2054**. Maya answers around the clock from a small server; see [docs/deploy.md](docs/deploy.md).
 
 Demo video: record it from [docs/demo-script.md](docs/demo-script.md).
 
@@ -82,7 +83,17 @@ Condensed from [DAY1_VOICE_RECEPTIONIST_GUIDE.md](DAY1_VOICE_RECEPTIONIST_GUIDE.
 
 Workflow JSON keeps credential names and sheet ids as placeholders. The push script fills them from `.env` and the n8n credential list.
 
-Quick tunnels change URL every restart. Update `N8N_PUBLIC_URL`, recreate n8n, and run `npm run vapi:sync` again. A stable demo belongs on a small VPS with a domain.
+Quick tunnels change URL every restart. Update `N8N_PUBLIC_URL`, recreate n8n, and run `npm run vapi:sync` again.
+
+### Run it on a server
+
+Once it works on the laptop, one command moves n8n, with its workflows and credentials, to a small Linux server behind Caddy and HTTPS, then points Vapi at it:
+
+```sh
+npm run server:move -- root@<server-ip>   # add a domain as a second argument, or get a free sslip.io address
+```
+
+Only the webhooks are public; the n8n editor stays private behind an SSH tunnel (`npm run server:editor`). Nightly backups are included. Full guide: [docs/deploy.md](docs/deploy.md).
 
 ## Tests
 
@@ -97,7 +108,7 @@ GitHub Actions runs `npm test` on every push and checks that the committed workf
 
 ## What I'd do next
 
-Multiple agent calendars, a two-way sync of viewings into the CRM, outbound callbacks, Spanish, and a VPS deployment so the number stays up when this laptop sleeps. Transfer from this US Vapi number to an international mobile is the fragile hop; a local number in the caller's country would be the production fix.
+Text confirmations and day-before reminders, a code by text before changing a booking, multiple agent calendars, a two-way sync of viewings into the CRM, outbound callbacks, and Spanish. Transfer from this US Vapi number to an international mobile is the fragile hop; a local number in the caller's country would be the production fix.
 
 ## License
 
