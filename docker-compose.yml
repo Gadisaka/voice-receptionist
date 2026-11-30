@@ -1,0 +1,24 @@
+services:
+  n8n:
+    image: n8nio/n8n:latest
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      N8N_ENCRYPTION_KEY: ${N8N_ENCRYPTION_KEY}
+      GENERIC_TIMEZONE: ${GENERIC_TIMEZONE}
+      TZ: ${GENERIC_TIMEZONE}
+      # Docs: N8N_WEBHOOK_URL replaced WEBHOOK_URL (deprecated in n8n 2.35+).
+      N8N_WEBHOOK_URL: ${N8N_PUBLIC_URL}
+      # OAuth callbacks stay on localhost. The tunnel URL is only for Vapi webhooks.
+      N8N_EDITOR_BASE_URL: http://localhost:5678
+      N8N_PROTOCOL: https
+      N8N_PROXY_HOPS: 1
+      N8N_SECURE_COOKIE: "false"
+      N8N_PORT: 5678
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+    volumes:
+      - n8n_data:/home/node/.n8n
+
+volumes:
+  n8n_data:

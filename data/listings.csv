@@ -1,0 +1,13 @@
+property_id,address,neighborhood,type,bedrooms,bathrooms,price,status,features,description
+HR-101,"42 Maple Ave",Riverside,apartment,2,1,1850,for_rent,"balcony, parking","Bright 2-bed near the park"
+HR-102,"18 Cedar Lane",Riverside,house,3,2,3200,for_rent,"yard, garage","Family house a block from the river path"
+HR-103,"9 Oak Street",Oak Hill,apartment,1,1,1450,for_rent,"in-unit laundry","Quiet one-bedroom above a cafe"
+HR-104,"77 Birch Road",Oak Hill,house,4,3,875000,for_sale,"yard, fireplace","Renovated four-bedroom on a tree-lined street"
+HR-105,"210 Pine Court",Midtown,apartment,2,2,2400,for_rent,"gym, doorman","Corner unit with skyline views"
+HR-106,"5 Harbor Walk",Harborview,condo,2,2,640000,for_sale,"balcony, parking","Waterfront condo with a deeded spot"
+HR-107,"88 Elm Drive",Riverside,house,3,2,510000,for_sale,"yard, updated kitchen","Move-in ready house near the elementary school"
+HR-108,"14 Willow St",Midtown,apartment,1,1,1700,for_rent,"rooftop","Studio-plus one-bed, walkable to the subway"
+HR-109,"301 Lakeview Dr",Harborview,house,4,3,1250000,pending,"dock, garage","Waterfront estate currently under contract"
+HR-110,"62 Summit Ave",Oak Hill,apartment,3,2,2600,for_rent,"parking, storage","Spacious three-bedroom near the trail"
+HR-111,"19 Market St",Midtown,condo,2,1,425000,for_sale,"balcony","Second-floor condo above the weekend market"
+HR-112,"4 River Bend",Riverside,apartment,2,1,1950,pending,"pet friendly","Two-bed with a lease already out for signature"

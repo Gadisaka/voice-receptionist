@@ -1,0 +1,816 @@
+{
+  "name": "06 End of call report",
+  "nodes": [
+    {
+      "id": "bc6fdaeb-07e0-420a-a15d-6de15efb4419",
+      "name": "Events webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-events",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "c512fc32-a311-4017-a234-c2ab501ef02e",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__CRED__Header Auth account",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "id": "cca2441b-ce10-4817-a1b6-4136053f7a66",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"ok\": true\n}",
+        "enableResponseOutput": true,
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "d5418bed-c9f1-4cbe-a013-8db1f44c52f6",
+      "name": "Extract report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst raw = $input.first().json || {};\nconst payload = raw.body && (raw.body.message || raw.body.call) ? raw.body : raw;\nconst message = payload.message || payload;\nif (message.type !== \"end-of-call-report\") return [{ json: { skip: true } }];\nconst call = message.call || {};\nconst artifact = message.artifact || {};\nconst analysis = message.analysis || {};\nconst structured = analysis.structuredData || {};\nconst started = message.startedAt || call.startedAt;\nconst ended = message.endedAt || call.endedAt;\nlet duration = Number(message.durationSeconds || message.duration || call.durationSeconds || 0);\nif (!duration && started && ended) duration = Math.round((new Date(ended).getTime() - new Date(started).getTime()) / 1000);\nconst phone = call.customer?.number || message.customer?.number || \"\";\nconst assistantId = call.assistantId || \"\";\nconst callId = call.id || \"\";\nconst transcript = String(artifact.transcript || message.transcript || \"\").slice(0, 3500);\nconst recording = artifact.recordingUrl || message.recordingUrl || \"\";\nconst summary = analysis.summary || message.summary || \"\";\nconst endedReason = message.endedReason || call.endedReason || \"\";\nconst cost = message.cost ?? call.cost ?? \"\";\nconst intent = structured.lead_intent || \"\";\nconst booked = structured.viewing_booked === true;\nconst followup = structured.needs_human_followup === true || /transfer/i.test(String(endedReason)) || (intent === \"buy\" && booked === false);\nreturn [{\n  json: {\n    skip: false,\n    phone,\n    assistantId,\n    callId,\n    duration,\n    cost,\n    booked: booked ? \"yes\" : \"no\",\n    intent,\n    summary,\n    transcript,\n    recording,\n    endedReason,\n    structured,\n    followup,\n    timestamp: ended || new Date().toISOString(),\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "d38caf72-97c9-4c50-ab5b-4638d2deab9f",
+      "name": "Should log",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "flag",
+              "leftValue": "={{ !$json.skip }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "654a8bc0-1202-45e0-a878-98dc32cf2666",
+      "name": "Call log tabs",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/__LISTINGS_SHEET_ID__?fields=sheets.properties.title",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__CRED__Google Sheets account",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "6a323376-b3f2-44fb-a614-12a5193b4389",
+      "name": "Prepare log",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        220
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst report = $('Extract report').first().json;\nconst titles = (($input.first().json || {}).sheets || []).map((sheet) => sheet.properties && sheet.properties.title);\nreturn [{ json: { ...report, logExists: titles.includes(\"Call Log\") } }];\n"
+      }
+    },
+    {
+      "id": "0118cbc6-68c2-4584-a78d-2ceb3d13f165",
+      "name": "Log exists",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        220
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "flag",
+              "leftValue": "={{ $json.logExists }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f92feaab-da18-40d9-ac6f-a1db9e7a1bab",
+      "name": "Create Call Log",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        220
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/__LISTINGS_SHEET_ID__:batchUpdate",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"requests\":[{\"addSheet\":{\"properties\":{\"title\":\"Call Log\"}}}]}",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__CRED__Google Sheets account",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "141bbd52-1282-474e-adcf-858772f5830a",
+      "name": "Write header",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        440
+      ],
+      "parameters": {
+        "method": "PUT",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/__LISTINGS_SHEET_ID__/values/Call%20Log!A1:F1?valueInputOption=USER_ENTERED",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "{\"values\":[[\"timestamp\",\"phone\",\"duration_seconds\",\"cost\",\"booked\",\"intent\"]]}",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__CRED__Google Sheets account",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "0693c688-5c84-4538-a861-6a1b19ba9e6a",
+      "name": "Append call",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        440
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://sheets.googleapis.com/v4/spreadsheets/__LISTINGS_SHEET_ID__/values/Call%20Log!A:F:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleSheetsOAuth2Api",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ values: [[$(\"Extract report\").item.json.timestamp, $(\"Extract report\").item.json.phone, $(\"Extract report\").item.json.duration, $(\"Extract report\").item.json.cost, $(\"Extract report\").item.json.booked, $(\"Extract report\").item.json.intent]] }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "__CRED__Google Sheets account",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "id": "8a1da6db-1c56-40f4-a563-c4fd5dc28fc4",
+      "name": "Has phone",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        520,
+        440
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "phone",
+              "leftValue": "={{ $(\"Extract report\").item.json.phone }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b0f2e636-46b1-4a27-a2f3-fcc1001d5a47",
+      "name": "Find caller",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        440
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/contacts/search",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ filterGroups: [{ filters: [{ propertyName: \"phone\", operator: \"EQ\", value: $(\"Extract report\").item.json.phone }] }], limit: 1 }) }}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "__CRED__HubSpot Service Key account",
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "d3abb78a-a559-4ae2-abe1-bcc8c2b85fd2",
+      "name": "Call HubSpot plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        660
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst report = $('Extract report').first().json;\nconst search = $input.first().json || {};\nconst contact = Array.isArray(search.results) ? search.results[0] : undefined;\nconst structured = report.structured || {};\nconst properties = { phone: report.phone, lead_source: \"AI Voice Receptionist\", last_call_summary: String(report.summary || \"\").slice(0, 6000) };\nif (structured.budget) properties.budget = String(structured.budget);\nif (structured.preferred_area) properties.preferred_area = String(structured.preferred_area);\nif (structured.move_timeline) properties.move_timeline = String(structured.move_timeline);\nif ([\"rent\", \"buy\", \"sell\", \"other\"].includes(structured.lead_intent)) properties.lead_intent = structured.lead_intent;\nif (structured.bedrooms_wanted != null && structured.bedrooms_wanted !== \"\") properties.bedrooms_wanted = Number(structured.bedrooms_wanted);\nconst body = { properties };\nif (contact && contact.id) {\n  return [{ json: { ...report, contactId: contact.id, hubspotMethod: \"PATCH\", hubspotUrl: \"https://api.hubapi.com/crm/v3/objects/contacts/\" + contact.id, hubspotBody: body } }];\n}\nreturn [{ json: { ...report, hubspotMethod: \"POST\", hubspotUrl: \"https://api.hubapi.com/crm/v3/objects/contacts\", hubspotBody: body } }];\n"
+      }
+    },
+    {
+      "id": "0fa88f1e-c018-49e4-aef2-ef543a9aadf5",
+      "name": "Save caller",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        260,
+        660
+      ],
+      "parameters": {
+        "method": "={{ $json.hubspotMethod }}",
+        "url": "={{ $json.hubspotUrl }}",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.hubspotBody) }}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "__CRED__HubSpot Service Key account",
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "2782e46b-7516-4c84-a532-cd7254caa3c5",
+      "name": "Note plan",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        660
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst plan = $('Call HubSpot plan').first().json;\nconst saved = $input.first().json || {};\nconst contactId = plan.contactId || saved.id;\nconst lines = [\n  plan.summary || \"No summary\",\n  \"Intent: \" + (plan.intent || \"unknown\"),\n  \"Budget: \" + ((plan.structured || {}).budget || \"unknown\"),\n  \"Area: \" + ((plan.structured || {}).preferred_area || \"unknown\"),\n  \"Booked: \" + plan.booked,\n  plan.recording ? \"Recording: \" + plan.recording : \"\",\n  \"\",\n  plan.transcript || \"\",\n].filter(Boolean);\nif (!contactId) return [{ json: { ...plan, note: false } }];\nreturn [{\n  json: {\n    ...plan,\n    contactId,\n    note: true,\n    noteBody: {\n      properties: { hs_timestamp: new Date().toISOString(), hs_note_body: lines.join(\"\\n\").slice(0, 60000) },\n      associations: [{ to: { id: String(contactId) }, types: [{ associationCategory: \"HUBSPOT_DEFINED\", associationTypeId: 202 }] }],\n    },\n  },\n}];\n"
+      }
+    },
+    {
+      "id": "96dcbf15-c07f-48ca-a6ea-91471d87fdc6",
+      "name": "Write note",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        780,
+        660
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "flag",
+              "leftValue": "={{ $json.note }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4fd52d7d-6f0d-493c-a010-bd37de3432df",
+      "name": "Create note",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        0,
+        880
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.hubapi.com/crm/v3/objects/notes",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "hubspotAppToken",
+        "sendBody": true,
+        "contentType": "json",
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.noteBody) }}",
+        "options": {}
+      },
+      "credentials": {
+        "hubspotAppToken": {
+          "id": "__CRED__HubSpot Service Key account",
+          "name": "HubSpot Service Key account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "067fefc1-8207-4350-a048-ca6e258dee43",
+      "name": "Needs follow-up",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        260,
+        880
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "flag",
+              "leftValue": "={{ $(\"Extract report\").item.json.followup }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "494f18c1-c6ef-4860-a538-ac3f9f8b6438",
+      "name": "Email agent",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        520,
+        880
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "__AGENT_NOTIFY_EMAIL__",
+        "subject": "={{ \"Follow up: \" + ($(\"Extract report\").item.json.phone || \"unknown caller\") + \", \" + ($(\"Extract report\").item.json.intent || \"unknown\") + \", \" + (($(\"Extract report\").item.json.structured || {}).budget || \"no budget\") }}",
+        "emailType": "text",
+        "message": "={{ $(\"Extract report\").item.json.summary }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "__CRED__Gmail account",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "bd333e24-33b5-4e61-ae6f-1d663690266f",
+      "name": "Outbound?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        880
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst item = $input.first().json || {};\nconst token = \"__VAPI_OUTBOUND_ASSISTANT_ID__\";\nconst outbound = Boolean(token) && item.skip !== true && item.assistantId === token;\nreturn [{ json: { ...item, outbound } }];\n"
+      }
+    },
+    {
+      "id": "9653b750-c48c-4a6e-aea1-77be573bbb76",
+      "name": "Is outbound",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        1100
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "flag",
+              "leftValue": "={{ $json.outbound }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "d8ce4e6d-308f-41b6-a9ca-5399681b7e61",
+      "name": "Call outcome",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        260,
+        1100
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF__18 Call outcome"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Events webhook": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Respond OK": {
+      "main": [
+        [
+          {
+            "node": "Extract report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract report": {
+      "main": [
+        [
+          {
+            "node": "Should log",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Outbound?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outbound?": {
+      "main": [
+        [
+          {
+            "node": "Is outbound",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is outbound": {
+      "main": [
+        [
+          {
+            "node": "Call outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Should log": {
+      "main": [
+        [
+          {
+            "node": "Call log tabs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call log tabs": {
+      "main": [
+        [
+          {
+            "node": "Prepare log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare log": {
+      "main": [
+        [
+          {
+            "node": "Log exists",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log exists": {
+      "main": [
+        [
+          {
+            "node": "Append call",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create Call Log",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Call Log": {
+      "main": [
+        [
+          {
+            "node": "Write header",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write header": {
+      "main": [
+        [
+          {
+            "node": "Append call",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append call": {
+      "main": [
+        [
+          {
+            "node": "Has phone",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has phone": {
+      "main": [
+        [
+          {
+            "node": "Find caller",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Needs follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find caller": {
+      "main": [
+        [
+          {
+            "node": "Call HubSpot plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Call HubSpot plan": {
+      "main": [
+        [
+          {
+            "node": "Save caller",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save caller": {
+      "main": [
+        [
+          {
+            "node": "Note plan",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note plan": {
+      "main": [
+        [
+          {
+            "node": "Write note",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write note": {
+      "main": [
+        [
+          {
+            "node": "Create note",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Needs follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create note": {
+      "main": [
+        [
+          {
+            "node": "Needs follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Needs follow-up": {
+      "main": [
+        [
+          {
+            "node": "Email agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "__WF__99 Error handler"
+  }
+}

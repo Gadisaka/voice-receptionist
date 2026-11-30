@@ -1,0 +1,58 @@
+{
+  "name": "99 Error handler",
+  "nodes": [
+    {
+      "id": "aae17b50-bebc-40fb-a040-4340a77873f2",
+      "name": "Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "ce1759e5-0607-4f0d-a9b9-e00fd9d812a9",
+      "name": "Email error",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "resource": "message",
+        "operation": "send",
+        "sendTo": "__AGENT_NOTIFY_EMAIL__",
+        "subject": "={{ \"n8n error: \" + $json.workflow.name }}",
+        "emailType": "text",
+        "message": "={{ \"Workflow: \" + $json.workflow.name + \"\\nNode: \" + $json.execution.lastNodeExecuted + \"\\nError: \" + $json.execution.error.message + \"\\n\" + $json.execution.url }}",
+        "options": {}
+      },
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "__CRED__Gmail account",
+          "name": "Gmail account"
+        }
+      },
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Email error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

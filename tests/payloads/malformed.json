@@ -1,0 +1,6 @@
+{
+  "message": {
+    "type": "tool-calls",
+    "call": { "id": "test-malformed", "customer": { "number": "+14155550199" } }
+  }
+}

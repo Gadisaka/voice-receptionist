@@ -1,0 +1,48 @@
+{
+  "name": "Maya",
+  "firstMessage": "Hi, thanks for calling Haven Realty, this is Maya. Are you looking to rent, buy, or calling about an existing viewing?",
+  "firstMessageMode": "assistant-speaks-first",
+  "maxDurationSeconds": 600,
+  "backgroundSound": "off",
+  "model": {
+    "provider": "openai",
+    "model": "gpt-4o",
+    "temperature": 0.3
+  },
+  "voice": {
+    "provider": "vapi",
+    "voiceId": "Savannah"
+  },
+  "transcriber": {
+    "provider": "deepgram",
+    "model": "nova-3",
+    "language": "en"
+  },
+  "hooks": [
+    {
+      "on": "customer.speech.timeout",
+      "options": { "timeoutSeconds": 30, "triggerMaxCount": 2, "triggerResetMode": "onUserSpeech" },
+      "do": [{ "type": "say", "exact": "Are you still there?" }]
+    }
+  ],
+  "analysisPlan": {
+    "summaryPlan": { "enabled": true },
+    "structuredDataPlan": {
+      "enabled": true,
+      "schema": {
+        "type": "object",
+        "properties": {
+          "lead_intent": { "type": "string", "enum": ["rent", "buy", "sell", "other"] },
+          "budget": { "type": "string" },
+          "preferred_area": { "type": "string" },
+          "bedrooms_wanted": { "type": "number" },
+          "move_timeline": { "type": "string" },
+          "viewing_booked": { "type": "boolean" },
+          "needs_human_followup": { "type": "boolean" },
+          "sentiment": { "type": "string", "enum": ["positive", "neutral", "negative"] }
+        }
+      }
+    }
+  },
+  "serverMessages": ["end-of-call-report", "tool-calls"]
+}

@@ -1,0 +1,7 @@
+.env
+.secrets/
+node_modules/
+dist/
+*.log
+.DS_Store
+n8n/workflows/.ids.json

@@ -1,0 +1,13 @@
+{
+  "message": {
+    "type": "tool-calls",
+    "toolCallList": [
+      {
+        "id": "call_search_string",
+        "name": "search_listings",
+        "arguments": "{\"neighborhood\":\"Oak Hill\",\"type\":\"sale\",\"min_bedrooms\":3}"
+      }
+    ],
+    "call": { "id": "test-search-string", "customer": { "number": "+14155550199" } }
+  }
+}

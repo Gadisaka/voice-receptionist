@@ -1,0 +1,104 @@
+{
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "search_listings",
+        "description": "Search Haven Realty listings. Call this before describing any property. type is rent or sale, not apartment or house.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "neighborhood": { "type": "string", "description": "Neighborhood name, such as Riverside or Oak Hill." },
+            "type": { "type": "string", "enum": ["rent", "sale"], "description": "rent or sale." },
+            "max_price": { "type": "number", "description": "Maximum monthly rent or sale price." },
+            "min_bedrooms": { "type": "number", "description": "Minimum number of bedrooms." }
+          }
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "check_availability",
+        "description": "Check open 30-minute viewing times on a specific date. Always call this before offering times. date must be YYYY-MM-DD in America/New_York.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "date": { "type": "string", "description": "Date as YYYY-MM-DD." },
+            "time_preference": { "type": "string", "enum": ["morning", "afternoon", "any"], "description": "morning, afternoon, or any." }
+          },
+          "required": ["date"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "book_viewing",
+        "description": "Book a viewing after the caller confirms name, property, date, and time. start_time is an ISO timestamp with the America/New_York offset.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "full_name": { "type": "string", "description": "Caller name." },
+            "property_id": { "type": "string", "description": "Listing id such as HR-101." },
+            "start_time": { "type": "string", "description": "ISO start time with timezone offset." },
+            "email": { "type": "string", "description": "Email for the confirmation, if the caller gave one." },
+            "budget": { "type": "string", "description": "Budget the caller stated." },
+            "move_timeline": { "type": "string", "description": "When the caller wants to move." },
+            "lead_intent": { "type": "string", "enum": ["rent", "buy", "sell", "other"] }
+          },
+          "required": ["full_name", "property_id", "start_time"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "find_booking",
+        "description": "Find upcoming viewings for the caller's phone number. Call this before rescheduling or cancelling. No arguments.",
+        "parameters": { "type": "object", "properties": {} }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "reschedule_viewing",
+        "description": "Move an existing viewing. event_id is the reference returned by find_booking. new_start_time is an ISO timestamp.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "event_id": { "type": "string" },
+            "new_start_time": { "type": "string" }
+          },
+          "required": ["event_id", "new_start_time"]
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "cancel_viewing",
+        "description": "Cancel an existing viewing. event_id is the reference returned by find_booking.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "event_id": { "type": "string" },
+            "reason": { "type": "string" }
+          },
+          "required": ["event_id"]
+        }
+      }
+    },
+    {
+      "type": "transferCall",
+      "destinations": [
+        {
+          "type": "number",
+          "number": "__HUMAN_TRANSFER_NUMBER__",
+          "message": "I'll transfer you to an agent now."
+        }
+      ]
+    },
+    { "type": "endCall" }
+  ]
+}

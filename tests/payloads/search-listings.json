@@ -1,0 +1,16 @@
+{
+  "message": {
+    "type": "tool-calls",
+    "toolCallList": [
+      {
+        "id": "call_search_1",
+        "type": "function",
+        "function": {
+          "name": "search_listings",
+          "arguments": { "neighborhood": "Riverside", "type": "rent", "min_bedrooms": 2 }
+        }
+      }
+    ],
+    "call": { "id": "test-search", "customer": { "number": "+14155550199" } }
+  }
+}

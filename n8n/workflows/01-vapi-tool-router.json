@@ -1,0 +1,492 @@
+{
+  "name": "01 Vapi tool router",
+  "nodes": [
+    {
+      "id": "3ac2826f-1733-465b-abb3-e993567a1027",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "vapi-tools",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "deffc4f7-34fe-4ce2-a7df-f8b9510809aa",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "__CRED__Header Auth account",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "id": "d5e58683-6147-4fcc-a89b-f083abe275ef",
+      "name": "Normalise",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        260,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst raw = $input.first().json || {};\nconst payload = raw.body && (raw.body.message || raw.body.toolCallList || raw.body.call) ? raw.body : raw;\nconst message = payload.message || payload;\nconst list = message.toolCallList || message.toolCalls || [];\nconst call = message.call || {};\nconst callerPhone = call.customer?.number || \"\";\nconst callId = call.id || \"\";\n\nfunction parsedArgs(raw) {\n  if (raw == null) return {};\n  if (typeof raw === \"string\") {\n    try { return JSON.parse(raw); } catch { return {}; }\n  }\n  return raw;\n}\n\nconst calls = (Array.isArray(list) ? list : []).filter(Boolean);\nif (!calls.length) {\n  return [{ json: { toolCallId: \"unknown\", toolName: \"unknown\", args: {}, callerPhone, callId } }];\n}\nreturn calls.map((tool) => {\n  const fn = tool.function || {};\n  return {\n    json: {\n      toolCallId: tool.id || tool.toolCallId || \"unknown\",\n      toolName: tool.name || fn.name || \"unknown\",\n      args: parsedArgs(tool.arguments ?? tool.parameters ?? fn.arguments ?? fn.parameters),\n      callerPhone,\n      callId,\n    },\n  };\n});\n"
+      }
+    },
+    {
+      "id": "c87eec9b-7dd8-49c2-a675-ab14446a6421",
+      "name": "Route tool",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        520,
+        0
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "search_listings",
+                    "leftValue": "={{ $json.toolName }}",
+                    "rightValue": "search_listings",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "search_listings"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "check_availability",
+                    "leftValue": "={{ $json.toolName }}",
+                    "rightValue": "check_availability",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "check_availability"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "book_viewing",
+                    "leftValue": "={{ $json.toolName }}",
+                    "rightValue": "book_viewing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "book_viewing"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "find_booking",
+                    "leftValue": "={{ $json.toolName }}",
+                    "rightValue": "find_booking",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "find_booking"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "reschedule_viewing",
+                    "leftValue": "={{ $json.toolName }}",
+                    "rightValue": "reschedule_viewing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reschedule_viewing"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "cancel_viewing",
+                    "leftValue": "={{ $json.toolName }}",
+                    "rightValue": "cancel_viewing",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "cancel_viewing"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      }
+    },
+    {
+      "id": "b08917aa-3ece-41b7-a599-d536b18eba5d",
+      "name": "Search listings",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        780,
+        0
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF__02 Search listings"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "8bfdae52-196f-4113-ab18-848e95416dfb",
+      "name": "Check availability",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        220
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF__03 Check availability"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "9b6dbdbf-39ab-4165-aa77-f5a2ad430211",
+      "name": "Book viewing",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        260,
+        220
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF__04 Book viewing"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "576fad57-e5ca-4922-a738-2c0a8df38031",
+      "name": "Manage viewing",
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        520,
+        220
+      ],
+      "parameters": {
+        "source": "database",
+        "workflowId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "__WF__05 Find reschedule cancel"
+        },
+        "mode": "once",
+        "options": {
+          "waitForSubWorkflow": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1468c126-c481-4452-a0d2-b0801bddecc6",
+      "name": "Unknown tool",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        220
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nreturn [{ json: { toolCallId: $json.toolCallId || \"unknown\", result: \"Sorry, I can't do that right now.\" } }];\n"
+      }
+    },
+    {
+      "id": "128b57d3-11fd-4805-a2ed-390143609f96",
+      "name": "Ensure result",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        0,
+        440
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "\nconst item = $input.first().json || {};\nlet toolCallId = item.toolCallId;\nif (!toolCallId) {\n  try { toolCallId = $('Normalise').item.json.toolCallId; } catch (error) { toolCallId = \"unknown\"; }\n}\nlet result = item.result;\nif (item.error || typeof result !== \"string\" || !result.trim()) {\n  result = \"Sorry, something went wrong. I can have an agent call you back.\";\n}\nresult = result.replace(/\\s+/g, \" \").trim();\nreturn [{ json: { results: [{ toolCallId, result }] } }];\n"
+      }
+    },
+    {
+      "id": "63487430-cc34-4605-ab8d-ffbe747b1a44",
+      "name": "Respond to Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        260,
+        440
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalise",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalise": {
+      "main": [
+        [
+          {
+            "node": "Route tool",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route tool": {
+      "main": [
+        [
+          {
+            "node": "Search listings",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Check availability",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Book viewing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage viewing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage viewing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manage viewing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Unknown tool",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search listings": {
+      "main": [
+        [
+          {
+            "node": "Ensure result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check availability": {
+      "main": [
+        [
+          {
+            "node": "Ensure result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Book viewing": {
+      "main": [
+        [
+          {
+            "node": "Ensure result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manage viewing": {
+      "main": [
+        [
+          {
+            "node": "Ensure result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unknown tool": {
+      "main": [
+        [
+          {
+            "node": "Ensure result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ensure result": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "errorWorkflow": "__WF__99 Error handler"
+  }
+}

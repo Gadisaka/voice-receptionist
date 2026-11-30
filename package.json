@@ -1,0 +1,16 @@
+{
+  "name": "voice-receptionist",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hubspot:properties": "tsx hubspot/scripts/create-properties.ts",
+    "n8n:build": "tsx n8n/scripts/build-workflows.ts",
+    "n8n:push": "tsx n8n/scripts/build-workflows.ts && tsx n8n/scripts/push-workflows.ts",
+    "vapi:sync": "tsx vapi/scripts/create-tools.ts && tsx vapi/scripts/create-assistant.ts"
+  },
+  "devDependencies": {
+    "dotenv": "^16.6.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}
